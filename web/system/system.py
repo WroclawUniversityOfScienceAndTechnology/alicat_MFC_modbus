@@ -1,5 +1,9 @@
 """
-system.py - rdzeń serwera: wyszukiwanie urządzeń, pętle regulacji, pliki JSON, obsługa wiadomości.
+system.py - rdzeń programu: wyszukiwanie urządzeń, pętle regulacji, zapis pomiarów, obsługa wiadomości.
+
+Plik zawiera cztery części: stałe (dawniej stale.py), pliki JSON (konfiguracja.py), stan jednego Alicata
+(urzadzenie.py) oraz klasę System. Ten moduł nie zna biblioteki WebSocket. Wiadomości do przeglądarek wysyła przez
+funkcję `wysylaj`, którą podaje serwer (web.server.server), dzięki czemu logikę można testować bez sieci.
 """
 import asyncio
 import copy
@@ -12,13 +16,21 @@ import re
 import time
 from collections import deque
 
-import skaner
-import awarie
-from alicat_driver import Alicat, AlicatBlad, MenedzerPortow, Port, PortBlad
-from sterowanie import (TRYBY, Korekta, nowe_warunki, oblicz_nastawe,
-                        popraw_warunki, uzupelnij_warunki)
+from web.control import control
+from web.control.control import (TRYBY, Korekta, nowe_warunki, oblicz_nastawe, popraw_warunki,
+                                 uzupelnij_warunki)
+from web.scanner import scanner
+from web.scanner.scanner import Alicat, AlicatBlad, MenedzerPortow, Port, PortBlad
 
 log = logging.getLogger("system")
+
+
+
+
+# ====================================================================================================
+# Stałe
+# ====================================================================================================
+
 
 PROG_POMIARU_PCT = 0.5
 OKRES = 0.5
@@ -30,14 +42,16 @@ HISTORIA_DLA_KLIENTA = 6000
 ZASILACZ_TIMEOUT = 3.0
 SKAN_OKRES = 3.0
 SKAN_PUSTE_OKRES = 8.0
-
 DOMYSLNY_ZAKRES = 1000.0
 DOMYSLNY_LIMIT = 50.0
-
 KOLUMNY_CSV = ["t", "cisnienie", "temperatura", "przeplyw_obj", "przeplyw_mas",
                "setpoint", "przeplyw_pct", "setpoint_pct", "cel_pct", "totalizator", "gaz"]
+DOMYSLNA_KONFIGURACJA: dict = {"ustawienia": {}, "porty_dodatkowe": [], "ignoruj_porty": [], "tylko_porty": []}
 
-DOMYSLNA_KONFIGURACJA = {"ustawienia": {}, "porty_dodatkowe": [], "ignoruj_porty": [], "tylko_porty": []}
+
+# ====================================================================================================
+# Pliki konfiguracji (JSON)
+# ====================================================================================================
 
 
 def wczytaj_json(plik, domyslne):
@@ -143,6 +157,11 @@ def id_urzadzenia(port, unit, info):
     return f"SN{sn}" if sn else f"{port}_{unit}"
 
 
+# ====================================================================================================
+# Stan jednego Alicata
+# ====================================================================================================
+
+
 def odchudz(lista, maks):
     if len(lista) <= maks:
         return list(lista)
@@ -171,7 +190,7 @@ class Urzadzenie:
         self.t_start = 0.0
         self.t_poprz = None
         self.bledy = 0
-        self.monitor = awarie.Monitor()
+        self.monitor = control.Monitor()
         self.awarie_kody = []
         self.zadanie = None
         self.nagrywa = False
@@ -179,6 +198,13 @@ class Urzadzenie:
         self.plik_csv = None
         self.zapis_csv = None
         self.plik_nazwa = None
+
+
+# ====================================================================================================
+# System
+# ====================================================================================================
+
+
 
 
 class System:
@@ -190,7 +216,7 @@ class System:
         self.katalog_pomiarow = katalog_pomiarow
         self.wysylaj = wysylaj
         self.porty = MenedzerPortow()
-        self.lista_portow = lista_portow or skaner.lista_portow
+        self.lista_portow = lista_portow or scanner.lista_portow
         self.nowy_port = nowy_port or Port
         self.skan_okres = SKAN_OKRES if skan_okres is None else skan_okres
         self.konfig = {k: (list(v) if isinstance(v, list) else dict(v))
@@ -328,20 +354,20 @@ class System:
         return wynik
 
     def _sonduj_port(self, nazwa, znane):
-        litery = [l for l in skaner.LITERY if l not in znane]
+        litery = [l for l in scanner.LITERY if l not in znane]
         istniejacy = self.porty.porty.get(nazwa) if hasattr(self.porty, "porty") else None
         if istniejacy is not None:
-            bauds, tymczasowy = [getattr(istniejacy, "baudrate", skaner.BAUDRATY[0])], False
+            bauds, tymczasowy = [getattr(istniejacy, "baudrate", scanner.BAUDRATY[0])], False
         else:
-            bauds = skaner.BAUDRATY[:1] if "://" in nazwa else skaner.BAUDRATY
+            bauds = scanner.BAUDRATY[:1] if "://" in nazwa else scanner.BAUDRATY
             tymczasowy = True
         try:
             for baud in bauds:
                 port = self.nowy_port(nazwa, baud) if tymczasowy else istniejacy
                 try:
-                    znalezione = skaner.sonduj(port, litery)
+                    znalezione = scanner.sonduj(port, litery)
                     if znalezione:
-                        return [(baud, l, skaner.identyfikuj(port, l)) for l in znalezione], None
+                        return [(baud, l, scanner.identyfikuj(port, l)) for l in znalezione], None
                 finally:
                     if tymczasowy:
                         port.zamknij()
@@ -570,7 +596,7 @@ class System:
             u.bledy += 1
             u.monitor.odczyt(e)
             lista = await self._awarie(u)
-            if awarie.wylacza_regulacje(lista) and u.polaczony:
+            if control.wylacza_regulacje(lista) and u.polaczony:
                 if u.aktywny:
                     await self._rozglos({"typ": "blad", "komunikat":
                                          f"{u.konfig['nazwa']}: utrata komunikacji, regulacja wyłączona"})

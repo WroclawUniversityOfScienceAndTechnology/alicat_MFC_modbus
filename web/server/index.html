@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alicat: sterowanie przepływem</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <div class="marka">Sterowanie przepływem gazu</div>
+  <div class="centrum">
+    <div id="polaczenie" class="polaczenie" role="status" aria-live="polite">
+      <span class="kropka"></span><span id="polaczenie-tekst"></span>
+    </div>
+    <div id="polaczenie-podpis" class="podpis"></div>
+  </div>
+  <div class="prawa">
+    <span id="status-zas">Zasilacz: brak danych</span>
+    <span id="status-ws"></span>
+    <button id="szukaj" type="button" title="Sprawdź ponownie wszystkie porty COM">Szukaj ponownie</button>
+  </div>
+</header>
+
+<main class="uklad">
+  <div class="zakladki" role="tablist" aria-label="Widok">
+    <button type="button" role="tab" aria-selected="true">Alicaty</button>
+    <button type="button" id="otworz-wykres" title="Wykres otworzy się w nowej zakładce przeglądarki i działa na tych samych danych">Wykres w nowej zakładce ↗</button>
+  </div>
+  <section class="okno-alicaty" id="okno-alicaty" aria-label="Okno Alicatów">
+    <div id="urzadzenia"></div>
+    <div class="prawa-kolumna">
+      <section id="suma" class="karta suma" aria-label="Suma sccm"></section>
+      <section id="zasilacz" class="karta" aria-label="Zasilacz" data-karta="zasilacz"></section>
+    </div>
+  </section>
+
+  <section class="karta okno-wykresu" id="okno-wykresu" aria-label="Wykres">
+    <div class="wyb" id="wyk-wybor"></div>
+    <div id="ogolny">
+      <div class="naglowek-danych"><h3>Wykres</h3><span id="wyk-stan"></span></div>
+      <div class="opcje-rzad"><div>
+      <div class="opcje">
+        <label>Oś X <select id="wyk-x"></select></label>
+        <label>Oś Y <select id="wyk-y"></select></label>
+        <label>Zakres X (od – do)
+          <span class="zakres"><input id="x-min" type="number" step="any" placeholder="auto"><input id="x-max" type="number" step="any" placeholder="auto"></span></label>
+        <label>Zakres Y (od – do)
+          <span class="zakres"><input id="y-min" type="number" step="any" placeholder="auto"><input id="y-max" type="number" step="any" placeholder="auto"></span></label>
+        <button id="zakres-auto" type="button">Zakresy automatyczne</button>
+      </div>
+      <div class="przyciski-wykresu">
+        <button id="wyczysc" type="button" title="Kasuje wykres zaznaczonych Alicatów i czeka na początek przepływu">Wyczyść</button>
+        <button id="zapisz" type="button" class="start" title="Zapisz wykres lub dane do pliku">Zapisz…</button>
+        <button id="odswiez" type="button" title="Kończy ten pomiar i od razu zaczyna nowy wykres od zera">Odśwież</button>
+      </div></div>
+      <div class="suma-wyk" id="suma-wyk" aria-label="Suma przepływu"></div></div>
+      <canvas id="wykres" aria-label="Wykres"></canvas>
+    </div>
+  </section>
+</main>
+
+<dialog id="dialog-edycja">
+  <form id="formularz-edycji" method="dialog">
+    <b id="edycja-tytul">Ustawienia urządzenia</b>
+    <label>Nazwa <input name="nazwa" maxlength="20" required></label>
+    <label>Zakres urządzenia <input name="full_scale" type="number" step="any" min="0" required></label>
+    <label>Jednostka <input name="jednostka" maxlength="10" required></label>
+    <label>Limit bezpieczeństwa [% zakresu] <input name="max_pct" type="number" step="any" min="0.1" max="100" required></label>
+    <div class="stale" id="edycja-stale"></div>
+    <div style="display:flex; gap:8px; justify-content:flex-end">
+      <button type="button" id="edycja-anuluj">Anuluj</button>
+      <button type="submit" class="start">Zapisz</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dialog-zapis">
+  <form id="formularz-zapisu" method="dialog">
+    <b>Zapisz pomiar</b>
+    <label>Co zapisać
+      <select id="zapis-format">
+        <option value="csv">Dane (plik CSV, do Excela)</option>
+        <option value="png">Wykres (obraz PNG)</option>
+      </select></label>
+    <label>Nazwa pliku <input id="zapis-nazwa" maxlength="80" required></label>
+    <div class="stale" id="zapis-opis"></div>
+    <div style="display:flex; gap:8px; justify-content:flex-end">
+      <button type="button" id="zapis-anuluj">Anuluj</button>
+      <button type="submit" class="start">Wybierz miejsce i zapisz</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" hidden></div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

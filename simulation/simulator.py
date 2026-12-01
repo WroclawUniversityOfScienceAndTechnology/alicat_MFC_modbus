@@ -1,8 +1,8 @@
 """
-sym_alicaty.py - symulator Alicatów: udaje urządzenia na porcie szeregowym.
+simulator.py - symulator Alicatów: udaje urządzenia na porcie szeregowym.
 Mówi dokładnie tym samym protokołem tekstowym co prawdziwy Alicat (komendy zakończone \\r,
 Unit ID jako pierwsza litera), ale przez gniazdo TCP. Biblioteka pyserial zna adresy
-"socket://127.0.0.1:9100", więc serwer.py rozmawia z symulatorem tak samo jak z COM6.
+"socket://127.0.0.1:9100", więc server.py rozmawia z symulatorem tak samo jak z COM6.
 Tylko biblioteka standardowa.
 """
 import math

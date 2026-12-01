@@ -1,6 +1,8 @@
 """
-symulator.py - udaje dwa Alicaty, żeby serwer.py działał bez sprzętu.
-  1. Alicaty: serwer TCP na 127.0.0.1:9100 z protokołem Alicata (sym_alicaty.py), Unit ID A (1000 sccm) i B (5000 sccm),
+simulation_app.py - udaje dwa Alicaty, żeby serwer działał bez sprzętu.
+
+Uruchamia serwer TCP na 127.0.0.1:9100 z protokołem Alicata (simulator.py): Unit ID A (1000 sccm)
+i B (5000 sccm), a potem serwer WWW z plikiem config/simulation.json.
 """
 import logging
 import pathlib
@@ -8,11 +10,12 @@ import subprocess
 import sys
 import threading
 
-from sym_alicaty import SerwerAlicatow, SymulowanyAlicat, petla_fizyki
+from simulation.simulator import SerwerAlicatow, SymulowanyAlicat, petla_fizyki
 
-KATALOG = pathlib.Path(__file__).parent
 HOST = "127.0.0.1"
 PORT_ALICATOW = 9100
+KATALOG = pathlib.Path(__file__).resolve().parents[1]
+KONFIGURACJA_SYMULATORA = str(KATALOG / "config" / "simulation.json")
 
 ALICATY = [
     {"unit": "A", "full_scale": 1000},
@@ -31,7 +34,8 @@ def main():
     print(f"Alicaty (symulacja): socket://{HOST}:{PORT_ALICATOW}   Unit ID: "
           + ", ".join(a["unit"] for a in ALICATY))
 
-    serwer = subprocess.Popen([sys.executable, "serwer.py", "konfiguracja_symulator.json"], cwd=KATALOG)
+    serwer = subprocess.Popen([sys.executable, "-m", "web.server.server", "--config", KONFIGURACJA_SYMULATORA],
+                             cwd=KATALOG)
     try:
         serwer.wait()
         print("Serwer zakończył działanie, zatrzymuję symulator.")
