@@ -1,8 +1,7 @@
 """
 system.py - rdzeń programu: wyszukiwanie urządzeń, pętle regulacji, zapis pomiarów, obsługa wiadomości.
 
-Plik zawiera cztery części: stałe (dawniej stale.py), pliki JSON (konfiguracja.py), stan jednego Alicata
-(urzadzenie.py) oraz klasę System. Ten moduł nie zna biblioteki WebSocket. Wiadomości do przeglądarek wysyła przez
+Plik zawiera cztery części: stałe, pliki JSON, stan jednego Alicata oraz klasę System. Ten moduł nie zna biblioteki WebSocket. Wiadomości do przeglądarek wysyła przez
 funkcję `wysylaj`, którą podaje serwer (web.server.server), dzięki czemu logikę można testować bez sieci.
 """
 import asyncio
@@ -25,13 +24,6 @@ from web.scanner.scanner import Alicat, AlicatBlad, MenedzerPortow, Port, PortBl
 log = logging.getLogger("system")
 
 
-
-
-# ====================================================================================================
-# Stałe
-# ====================================================================================================
-
-
 PROG_POMIARU_PCT = 0.5
 OKRES = 0.5
 OKRES_PWM = 0.2
@@ -47,11 +39,6 @@ DOMYSLNY_LIMIT = 50.0
 KOLUMNY_CSV = ["t", "cisnienie", "temperatura", "przeplyw_obj", "przeplyw_mas",
                "setpoint", "przeplyw_pct", "setpoint_pct", "cel_pct", "totalizator", "gaz"]
 DOMYSLNA_KONFIGURACJA: dict = {"ustawienia": {}, "porty_dodatkowe": [], "ignoruj_porty": [], "tylko_porty": []}
-
-
-# ====================================================================================================
-# Pliki konfiguracji (JSON)
-# ====================================================================================================
 
 
 def wczytaj_json(plik, domyslne):
@@ -157,11 +144,6 @@ def id_urzadzenia(port, unit, info):
     return f"SN{sn}" if sn else f"{port}_{unit}"
 
 
-# ====================================================================================================
-# Stan jednego Alicata
-# ====================================================================================================
-
-
 def odchudz(lista, maks):
     if len(lista) <= maks:
         return list(lista)
@@ -198,13 +180,6 @@ class Urzadzenie:
         self.plik_csv = None
         self.zapis_csv = None
         self.plik_nazwa = None
-
-
-# ====================================================================================================
-# System
-# ====================================================================================================
-
-
 
 
 class System:

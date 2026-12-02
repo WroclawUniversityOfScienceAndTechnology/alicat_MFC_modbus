@@ -46,7 +46,7 @@ class _Gniazdo:
         try:
             while not wynik.endswith(koniec):
                 bajt = self.s.recv(1)
-                if not bajt:                       # połączenie zamknięte
+                if not bajt:
                     break
                 wynik += bajt
         except (socket.timeout, OSError):

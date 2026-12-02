@@ -18,7 +18,7 @@ from web.system.system import System
 
 HOST = "127.0.0.1"
 PORT = 8765
-KATALOG_WWW = pathlib.Path(__file__).parent      # index.html i static/
+KATALOG_WWW = pathlib.Path(__file__).parent
 
 log = logging.getLogger("serwer")
 

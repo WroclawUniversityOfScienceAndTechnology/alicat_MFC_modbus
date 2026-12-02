@@ -20,7 +20,7 @@ def test_skaner_parsowanie():
                                "A M06 Serial Number 123456", "A M10 Software Version 10v23.0-R24"])
     assert info["model"] == "MC-1SLPM-D-DB9M-PCV10" and info["numer_seryjny"] == "123456"
     assert info["firmware"] == "10v23.0-R24" and info["zakres_sccm"] == 1000.0
-    inny = skaner.parsuj_info(["A M01 MC-5SLPM-D wyprodukowany 2020"])     # bez etykiet: model po wzorze
+    inny = skaner.parsuj_info(["A M01 MC-5SLPM-D wyprodukowany 2020"])
     assert inny["model"] == "MC-5SLPM-D" and inny["zakres_sccm"] == 5000.0
     pusty = skaner.parsuj_info([])
     assert pusty["model"] is None and pusty["zakres_sccm"] is None

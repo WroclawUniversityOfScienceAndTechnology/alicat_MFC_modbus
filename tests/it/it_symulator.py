@@ -32,12 +32,12 @@ def test_zasilacz():
     z = Zasilacz()
     assert abs(z.p - 50) < 1e-9
     z.ustaw("U", U_MAX)
-    assert abs(z.p - P_MAX) < 1e-6 and z.i <= I_MAX            # moc nie przekracza 100 W
+    assert abs(z.p - P_MAX) < 1e-6 and z.i <= I_MAX
     z.ustaw("P", 40)
     assert abs(z.p - 40) < 1e-6
     z.ustaw("P", 0)
     assert z.p == 0
-    z.ustaw("P", 80)                                           # z mocy 0 wraca do sensownego U, I
+    z.ustaw("P", 80)
     assert abs(z.p - 80) < 1e-6 and z.u <= U_MAX and z.i <= I_MAX
     z.ustaw("I", 0.1)
     assert abs(z.p - z.u * z.i) < 1e-9 and z.p <= P_MAX + 1e-9
@@ -49,7 +49,7 @@ def test_zasilacz():
 
 
 def test_protokol_i_fizyka():
-    z = Zasilacz()                                             # 50 W = 50 % => wydajność 1,0
+    z = Zasilacz()
     a = SymulowanyAlicat("A", 1000, zasilacz=z, tau=0.05, szum=0)
     serwer, stop, port = uruchom([a])
     try:
@@ -57,18 +57,18 @@ def test_protokol_i_fizyka():
         assert r.startswith("A ") and r.endswith("\r") and "+0200.0" in r, r
         import time; time.sleep(0.6)
         ramka = rozmowa(port, "A\r").split()
-        assert ramka[0] == "A" and abs(float(ramka[4]) - 200) < 1, ramka       # przepływ masowy
-        assert float(ramka[5]) == 200.0                                        # setpoint
-        z.ustaw("P", 100)                                                      # moc 100 % => 0,8
+        assert ramka[0] == "A" and abs(float(ramka[4]) - 200) < 1, ramka
+        assert float(ramka[5]) == 200.0
+        z.ustaw("P", 100)
         time.sleep(0.6)
         assert abs(float(rozmowa(port, "A\r").split()[4]) - 160) < 1
         assert "HLD" in rozmowa(port, "AHC\r")
         time.sleep(0.6)
         r = rozmowa(port, "A\r")
-        assert float(r.split()[4]) == 0 and "HLD" in r                         # zawór zamknięty
+        assert float(r.split()[4]) == 0 and "HLD" in r
         assert "HLD" not in rozmowa(port, "AC\r")
         before = a.setpoint
-        rozmowa(port, "AS 5000\r")                                             # poza zakresem: odrzucone
+        rozmowa(port, "AS 5000\r")
         assert a.setpoint == before
         assert rozmowa(port, "AVE\r").startswith("A ")
         assert rozmowa(port, "ABZDURA\r").strip() == "?"
@@ -85,14 +85,14 @@ async def test_system_z_symulatorem():
     katalog = tempfile.mkdtemp()
     pk, pw = os.path.join(katalog, "k.json"), os.path.join(katalog, "w.json")
     adres = f"socket://127.0.0.1:{port}"
-    # nic nie wpisujemy na stałe: tylko adres portu wirtualnego do przeszukania, urządzenia znajdzie skaner
+
     json.dump({"porty_dodatkowe": [adres], "tylko_porty": [adres],
                "ustawienia": {"SNSYM65": {"max_pct": 100}, "SNSYM66": {"max_pct": 100}}}, open(pk, "w"))
     s = sysmod.System(pk, pw, None, katalog_pomiarow=os.path.join(katalog, "pom"), skan_okres=0.1)
     await s.start()
     try:
         ida, idb = "SNSYM65", "SNSYM66"
-        for _ in range(200):                                   # skaner pyta A...Z, potem czyta ??M*
+        for _ in range(200):
             if ida in s.urzadzenia and idb in s.urzadzenia:
                 break
             await asyncio.sleep(0.1)
@@ -105,23 +105,23 @@ async def test_system_z_symulatorem():
         for i in (ida, idb):
             s.urzadzenia[i].korekta.ki = 40.0
             assert await s.obsluz({"typ": "start", "id": i}) is None
-        async def nadawaj():                                   # symulator zasilacza nadaje moc do serwera
+        async def nadawaj():
             while True:
                 await s.obsluz({"typ": "zasilacz", "moc_pct": z.moc_pct()})
                 await asyncio.sleep(0.2)
         zadanie = asyncio.create_task(nadawaj())
-        z.ustaw("P", 100)                                      # zasilacz zmienił warunki: przepływ spada
+        z.ustaw("P", 100)
         await asyncio.sleep(3.0)
-        assert abs(a.przeplyw - 200) < 8, a.przeplyw           # Alicat A (1000 sccm): 20 % = 200 sccm
-        assert abs(b.przeplyw - 500) < 20, b.przeplyw          # Alicat B (5000 sccm): 10 % = 500 sccm
-        assert a.setpoint > 215                                # regulacja podniosła nastawę
-        z.ustaw("P", 0)                                        # i w drugą stronę
+        assert abs(a.przeplyw - 200) < 8, a.przeplyw
+        assert abs(b.przeplyw - 500) < 20, b.przeplyw
+        assert a.setpoint > 215
+        z.ustaw("P", 0)
         await asyncio.sleep(3.0)
         assert abs(a.przeplyw - 200) < 8, a.przeplyw
         assert a.setpoint < 190
 
-        # tryb liniowy: x = moc zasilacza przychodząca przez WebSocket
-        z.ustaw("P", 40)                                       # x = 40 %
+
+        z.ustaw("P", 40)
         for i in (ida, idb):
             await s.obsluz({"typ": "stop", "id": i})
         await s.obsluz({"typ": "ustaw_tryb", "tryb": "liniowa"})
@@ -130,7 +130,7 @@ async def test_system_z_symulatorem():
         await s.obsluz({"typ": "start", "id": ida})
         s.urzadzenia[ida].korekta.ki = 40.0
         await asyncio.sleep(3.0)
-        assert abs(a.przeplyw - 250) < 10, a.przeplyw          # y = 0,5*40 + 5 = 25 % = 250 sccm
+        assert abs(a.przeplyw - 250) < 10, a.przeplyw
         await s.obsluz({"typ": "stop", "id": ida})
         await asyncio.sleep(0.5)
         assert a.hold and a.setpoint == 0

@@ -44,20 +44,20 @@ class UdawanaMagistrala:
             raise BrakOdpowiedzi("timeout")
         return self.alicaty[unit]
 
-    usterka = None      # wstrzykiwana awaria (patrz test_awarie): cisza, brak_odczytu, blad_zapisu, ignoruj_zapis
+    usterka = None
 
     def wyslij(self, unit, komenda, timeout=None):
         self.pytania.append((unit, komenda))
         a = self._alicat(unit)
-        if self.usterka == "cisza":                                # 3. nic nie odpowiada
+        if self.usterka == "cisza":
             raise BrakOdpowiedzi("timeout")
         if self.usterka == "port":
             raise PortBlad("kabel wyjęty")
-        if self.usterka == "brak_odczytu" and komenda == "":       # 2. odpowiedzi na odczyt nie dochodzą
+        if self.usterka == "brak_odczytu" and komenda == "":
             raise BrakOdpowiedzi("timeout")
-        if self.usterka == "blad_zapisu" and komenda.startswith("S "):   # 1. polecenie nie dochodzi
+        if self.usterka == "blad_zapisu" and komenda.startswith("S "):
             raise BrakOdpowiedzi("timeout")
-        if self.usterka == "ignoruj_zapis" and komenda.startswith("S "):   # 1. Alicat odpowiada, ale nie zmienia nastawy
+        if self.usterka == "ignoruj_zapis" and komenda.startswith("S "):
             return a.ramka()
         if komenda.startswith("S "):
             a.setpoint = float(komenda[2:])
@@ -88,7 +88,7 @@ class Swiat:
 
     def nowy_port(self, nazwa, baud):
         m = self.magistrale[nazwa]
-        if baud != m.baudrate:                 # zły baudrate: nikt nie odpowiada
+        if baud != m.baudrate:
             return UdawanaMagistrala(nazwa)
         return m
 
@@ -98,7 +98,7 @@ class Swiat:
 
     def odlacz(self, nazwa):
         self.widoczne.remove(nazwa)
-        self.magistrale[nazwa].alicaty = {}          # wyjęty kabel: nikt już nie odpowiada
+        self.magistrale[nazwa].alicaty = {}
 
 
 class UdawanyMenedzer:

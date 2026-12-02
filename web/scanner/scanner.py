@@ -1,8 +1,8 @@
 """
 scanner.py - rozmowa z Alicatem przez port szeregowy i wyszukiwanie Alicatów na portach COM.
 
-Część pierwsza: port szeregowy, komendy i ramki Alicata (dawniej alicat_driver.py).
-Część druga: lista portów COM, szukanie Unit ID, odczyt modelu i zakresu (dawniej skaner.py).
+Część pierwsza: port szeregowy, komendy i ramki Alicata.
+Część druga: lista portów COM, szukanie Unit ID, odczyt modelu i zakresu.
 """
 import logging
 import re
@@ -182,11 +182,6 @@ class Alicat:
     def stop(self):
         self.ustaw_przeplyw(0.0)
         return self.zamknij_zawor()
-
-
-# ====================================================================================================
-# Wyszukiwanie Alicatów
-# ====================================================================================================
 
 
 log = logging.getLogger("skaner")

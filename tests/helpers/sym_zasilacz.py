@@ -9,9 +9,9 @@ import asyncio
 import json
 import threading
 
-U_MAX = 500.0     # V
-I_MAX = 0.2       # A
-P_MAX = 100.0     # W (moc do 100 W)
+U_MAX = 500.0
+I_MAX = 0.2
+P_MAX = 100.0
 
 
 def ogranicz(x, dol, gora):
@@ -23,7 +23,7 @@ class Zasilacz:
         self.u = 250.0
         self.i = 0.2
         self.blokada = threading.Lock()
-        self.polaczony = False          # czy symulator ma połączenie z serwerem (WebSocket)
+        self.polaczony = False
 
     @property
     def p(self):
@@ -49,7 +49,7 @@ class Zasilacz:
                 if self.u <= 0:
                     self.u = U_MAX / 2
                 self.i = p / self.u
-                if self.i > I_MAX:                 # za duży prąd: podnieś napięcie
+                if self.i > I_MAX:
                     self.i = I_MAX
                     self.u = p / I_MAX if p > 0 else 0.0
             else:
@@ -63,7 +63,6 @@ class Zasilacz:
                     "polaczony": self.polaczony}
 
 
-# ---------------------------------------------------------------- połączenie z serwerem
 def uruchom_przekazywanie(zasilacz, url, stop):
     """Wątek: łączy się z serwer.py przez WebSocket i wysyła moc zasilacza (w %).
     Przy braku połączenia ponawia próbę co 3 s."""
@@ -97,7 +96,7 @@ async def _rozmowa(zasilacz, ws, aiohttp, stop):
     petla = asyncio.get_running_loop()
     while not stop.is_set():
         try:
-            msg = await ws.receive(timeout=0.3)               # odbieramy i ignorujemy wiadomości serwera
+            msg = await ws.receive(timeout=0.3)
             if msg.type in (aiohttp.WSMsgType.CLOSED, aiohttp.WSMsgType.CLOSING,
                             aiohttp.WSMsgType.ERROR):
                 return

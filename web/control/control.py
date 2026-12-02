@@ -1,8 +1,8 @@
 """
 control.py - logika regulacji: tryby pracy (obliczenia) oraz wykrywanie awarii komunikacji PC <-> Alicat.
 
-Część pierwsza: tryby skokowy / liniowy / PWM i korekta (dawniej sterowanie.py), same obliczenia.
-Część druga: scenariusze awarii, progi i komunikaty (dawniej awarie.py).
+Część pierwsza: tryby skokowy / liniowy / PWM i korekta, same obliczenia.
+Część druga: scenariusze awarii, progi i komunikaty.
 Nie zna ani sieci, ani portu szeregowego (poza wyjątkami z web.scanner.scanner).
 """
 import copy
@@ -122,12 +122,6 @@ def oblicz_nastawe(tryb, warunki, t_od_startu, zmierzone_pct, dt, korekta, max_p
     else:
         nastawa = 0.0
     return cel, nastawa
-
-
-# ====================================================================================================
-# Awarie komunikacji
-# ====================================================================================================
-
 
 
 POZIOM_OSTRZEZENIE = "ostrzezenie"
